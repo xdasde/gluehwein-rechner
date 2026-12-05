@@ -1,6 +1,6 @@
 // Erst Netz (am Cache vorbei), ohne Netz aus dem Speicher. So kommen Updates sofort an
 // und die Kasse läuft am Stand trotzdem offline. Bei Änderungen VERSION hochzählen.
-const VERSION = 'kasse-8';
+const VERSION = 'kasse-9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

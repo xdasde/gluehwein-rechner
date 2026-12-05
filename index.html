@@ -147,6 +147,7 @@
   .grp input[type=color] { width: 44px; height: 40px; border: 0; background: none; padding: 0; }
   .pf { display: flex; gap: 8px; align-items: center; }
   .pf input { width: 90px; text-align: right; }
+  body.calc .histOnly { display: none !important; }
   body.nopfand .back, body.nopfand .pfOnly, body.nopfand .tog[data-t=pfand] { display: none !important; }
   body.nopfand .cash { grid-template-columns: repeat(5, 1fr); }
   .pfmain { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -171,6 +172,9 @@
     <div class="pfmain"><span>Gibt es Tassenpfand?</span><button class="tog" id="pfandOn"></button></div>
     <div class="pf pfOnly"><span>Pfand je Tasse</span><input id="pfand" inputmode="decimal"></div>
     <p class="hint pfOnly">Bei Getränken mit „Pfand“ wird es automatisch mitgerechnet. Zurückgegebene Tassen tippst du in der Kasse auf „Tasse zurück“.</p>
+    <h2>Nur Rechner</h2>
+    <div class="pfmain"><span>Ohne Verlauf (nichts speichern)?</span><button class="tog" id="calcOn"></button></div>
+    <p class="hint">Ja: Die App rechnet nur Summe und Rückgeld und speichert keine Bestellungen. Sie ist dann klar eine Rechenhilfe neben der Geldkassette (Kassenbericht am Abend), keine elektronische Kasse. Nein: Jede Bestellung landet im Verlauf mit Tageszählung.</p>
     <h2>Sortenauswahl</h2>
     <div class="pfmain"><span>Beim Antippen Sorte wählen?</span><button class="tog" id="pickOn"></button></div>
     <p class="hint">Ja: z. B. bei „Cola / Fanta / Sprite“ fragt die Kasse nach der Sorte, im Verlauf steht genau, was verkauft wurde. Nein: ein Tipp bucht direkt, schneller bei viel Andrang. Je Getränk zusätzlich mit „Sorten“ ein- und ausschaltbar.</p>
@@ -185,9 +189,9 @@
     <button class="small" id="install" style="display:none">📲 Als App installieren</button>
     <button class="small" id="update">🔄 Neueste Version laden</button>
     <p class="hint" id="installHint"></p>
-    <h2>Daten</h2>
-    <button class="small danger" id="reset">Verlauf löschen (neuer Tag)</button>
-    <button class="small" id="export">Verlauf als CSV teilen</button>
+    <h2 class="histOnly">Daten</h2>
+    <button class="small danger histOnly" id="reset">Verlauf löschen (neuer Tag)</button>
+    <button class="small histOnly" id="export">Verlauf als CSV teilen</button>
     <p class="hint">Alles wird nur auf diesem Handy gespeichert und funktioniert ohne Netz.</p>
   </section>
 </main>
@@ -221,7 +225,7 @@
 
 <nav>
   <button data-tab="kasse" class="on">🍷 Kasse</button>
-  <button data-tab="verlauf">🧾 Verlauf</button>
+  <button data-tab="verlauf" class="histOnly">🧾 Verlauf</button>
   <button data-tab="setup">⚙️ Preise</button>
 </nav>
 
@@ -274,6 +278,7 @@ let items = load('items', DEFAULT_ITEMS);
 let pfand = load('pfand', 100);
 let pfandOn = load('pfandOn', true);
 let pickOn = load('pickOn', true);
+let calcOn = load('calcOn', false);   // Nur Rechner: kein Verlauf
 // Altersstufe einer Position: die des Getränks, Sorten mit „alkoholfrei“ im Namen ohne Grenze
 const ageOf = key => { const it = itemOf(key); return /alkoholfrei/i.test(nameOf(key)) ? 0 : (it?.age || 0); };
 const cutoff = years => { const d = new Date(); d.setFullYear(d.getFullYear() - years); return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
@@ -420,9 +425,9 @@ $('#given').addEventListener('focus', e => e.target.select());
 $('#clear').addEventListener('click', () => { buzz(); clearOrder(); });
 $('#done').addEventListener('click', () => {
   const t = total(), g = t > 0 ? (given ?? t) : 0;
-  history.unshift({ t: Date.now(), lines: lines().map(({ name, price, qty }) => ({ name, price, qty })),
+  if (!calcOn) history.unshift({ t: Date.now(), lines: lines().map(({ name, price, qty }) => ({ name, price, qty })),
     total: t, given: g, change: t > 0 ? g - t : -t, storno: false });
-  save('history', history);
+  if (!calcOn) save('history', history);
   buzz([20, 40, 20]);
   clearOrder(); $('#given').blur();
 });
@@ -457,6 +462,7 @@ $('#hist').addEventListener('click', e => {
 /* ---------- Einstellungen ---------- */
 function renderSetup() {
   $('#pfand').value = num(pfand);
+  $('#calcOn').textContent = calcOn ? 'Ja' : 'Nein'; $('#calcOn').classList.toggle('on', calcOn);
   $('#pickOn').textContent = pickOn ? 'Ja' : 'Nein'; $('#pickOn').classList.toggle('on', pickOn);
   $('#pfandOn').textContent = pfandOn ? 'Ja' : 'Nein'; $('#pfandOn').classList.toggle('on', pfandOn);
   $('#grps').innerHTML = groups.map((g, i) => `
@@ -484,8 +490,13 @@ function renderSetup() {
       </div>
     </div>`).join('');
 }
-function applyPfand() { document.body.classList.toggle('nopfand', !pfandOn); if (!pfandOn) back = 0; }
-function changed() { applyPfand(); save('items', items); save('groups', groups); save('pfand', pfand); save('pfandOn', pfandOn); save('pickOn', pickOn); renderGrid(); renderOrder(); }
+function applyPfand() { document.body.classList.toggle('calc', calcOn); document.body.classList.toggle('nopfand', !pfandOn); if (!pfandOn) back = 0; }
+function changed() { applyPfand(); save('items', items); save('groups', groups); save('pfand', pfand); save('pfandOn', pfandOn); save('pickOn', pickOn); save('calcOn', calcOn); renderGrid(); renderOrder(); }
+$('#calcOn').addEventListener('click', () => {
+  calcOn = !calcOn;
+  if (calcOn && history.length && confirm(`Es sind ${history.length} Bestellungen gespeichert. Jetzt löschen?`)) { history = []; save('history', history); }
+  changed(); renderSetup();
+});
 $('#pickOn').addEventListener('click', () => { pickOn = !pickOn; changed(); renderSetup(); });
 $('#pfandOn').addEventListener('click', () => { pfandOn = !pfandOn; changed(); renderSetup(); });
 $('#pfand').addEventListener('change', e => { const c = parseEur(e.target.value); if (c != null && c >= 0) pfand = c; changed(); renderSetup(); });
