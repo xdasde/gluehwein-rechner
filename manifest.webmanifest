@@ -1,6 +1,6 @@
 {
-  "name": "Glühwein-Kasse",
-  "short_name": "Kasse",
+  "name": "Glühwein-Rechner",
+  "short_name": "Rechner",
   "description": "Bestellen, kassieren und Rückgeld für den Getränkestand",
   "id": "./",
   "start_url": "./",
