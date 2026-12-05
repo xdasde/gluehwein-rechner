@@ -34,7 +34,7 @@
 
   main { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
   .view { display: none; } .view.on { display: block; }
-  #v-kasse.on { height: 100%; }
+  #v-bestellen.on { height: 100%; }
   #groups { height: 100%; }
   #groups .grid { height: 100%; padding-top: 6px; grid-auto-rows: minmax(54px, 1fr); }
 
@@ -78,7 +78,7 @@
   .agebar .d { font-size: 9.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .it .vars { flex: 1; }
 
-  /* Fußleiste Kasse */
+  /* Fußleiste Bestellen */
   .bar { background: var(--panel); padding: 8px 10px; border-top: 2px solid var(--line); box-shadow: 0 -4px 14px rgba(46,53,80,.08); }
   .summary { display: flex; gap: 8px; align-items: center; margin-bottom: 7px; }
   .summary .s { flex: 1; min-width: 0; height: 40px; border-radius: 10px; background: var(--bg); border: 1px solid var(--panel2);
@@ -159,7 +159,7 @@
 <body>
 <header><div class="k">DER BESONDERE WEIHNACHTSMARKT</div><div class="t">Glühwein-Rechner</div></header>
 <main>
-  <section id="v-kasse" class="view on"><div id="groups"></div></section>
+  <section id="v-bestellen" class="view on"><div id="groups"></div></section>
 
   <section id="v-verlauf" class="view">
     <div class="card stats" id="stats"></div>
@@ -174,7 +174,7 @@
     <p class="hint pfOnly">Bei Getränken mit „Pfand“ wird es automatisch mitgerechnet. Zurückgegebene Tassen tippst du beim Bestellen auf „Tasse zurück“.</p>
     <h2>Nur Rechner</h2>
     <div class="pfmain"><span>Ohne Verlauf (nichts speichern)?</span><button class="tog" id="calcOn"></button></div>
-    <p class="hint">Ja: Die App rechnet nur Summe und Rückgeld und speichert keine Bestellungen. Sie ist dann klar eine Rechenhilfe neben der Geldkassette (Kassenbericht am Abend), keine elektronische Kasse. Nein: Jede Bestellung landet im Verlauf mit Tageszählung.</p>
+    <p class="hint">Ja: Die App rechnet nur Summe und Rückgeld und speichert keine Bestellungen – eine reine Rechenhilfe. Die Einnahmen zählt ihr wie gewohnt am Abend beim Bargeld. Nein: Jede Bestellung landet im Verlauf mit Tageszählung.</p>
     <h2>Sortenauswahl</h2>
     <div class="pfmain"><span>Beim Antippen Sorte wählen?</span><button class="tog" id="pickOn"></button></div>
     <p class="hint">Ja: z. B. bei „Cola / Fanta / Sprite“ fragt die App nach der Sorte, im Verlauf steht genau, was verkauft wurde. Nein: ein Tipp bucht direkt, schneller bei viel Andrang. Je Getränk zusätzlich mit „Sorten“ ein- und ausschaltbar.</p>
@@ -224,7 +224,7 @@
 </div></div>
 
 <nav>
-  <button data-tab="kasse" class="on">🍷 Bestellen</button>
+  <button data-tab="bestellen" class="on">🍷 Bestellen</button>
   <button data-tab="verlauf" class="histOnly">🧾 Verlauf</button>
   <button data-tab="setup">⚙️ Preise</button>
 </nav>
@@ -314,7 +314,7 @@ function lines() {
   return l;
 }
 
-/* ---------- Kasse ---------- */
+/* ---------- Bestellen ---------- */
 function renderGrid() {   // alle Getränke in einem Raster, Gruppen nur über die Farbe -> passt auf einen Bildschirm
   const its = groups.flatMap(g => items.filter(it => !it.hidden && groupOf(it) === g).map(it => [it, g]));
   $('#groups').innerHTML = its.length ? `<div class="grid">${its.map(([it, g]) => `
@@ -560,7 +560,7 @@ document.querySelector('nav').addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]')?.dataset.tab; if (!tab) return;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + tab));
-  $('#bar').style.display = tab === 'kasse' ? '' : 'none';
+  $('#bar').style.display = tab === 'bestellen' ? '' : 'none';
   if (tab === 'verlauf') renderHistory();
   if (tab === 'setup') renderSetup();
 });
